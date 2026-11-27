@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CJA Wordbank Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, focused study desk for an exam
+   IDEA: a box of index cards with tabs, like a business-English card file
+   PICTURE: the live study tool itself, a big card in the centre
+   COLOUR and TYPE: white, ink, red tab accent, slate support; Source Serif 4 titles + Inter
+   LAYOUT: title, mode tabs, topic filter, then the active tool full width */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5b6670,#9fb0ba);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6d1);--panel:light-dark(#e3ecf0,#1a2a32);--line:light-dark(#d3dde2,#2a3d47);--ok:light-dark(#1f7a4a,#5fcf92);--card:light-dark(#fff,#15232a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header .tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:4px 10px;margin-bottom:14px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Source Serif 4",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0;max-width:62ch}
+nav.modes{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 12px;border-bottom:2px solid var(--ink)}
+nav.modes button{border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;padding:12px 14px;min-height:44px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav.modes button[aria-selected=true]{border-color:var(--red)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px Inter,sans-serif;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--slate);border-color:var(--slate);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{border:0;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;padding:12px 18px;min-height:44px;border-radius:6px;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--ink)}
+.btn.red{background:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stat{color:var(--mute);font-size:14px}
+.stage{background:var(--panel);padding:clamp(16px,3vw,32px);margin-top:16px}
+/* flashcard */
+.flip{perspective:1400px;max-width:760px;margin:0 auto 18px;cursor:pointer}
+.inner{position:relative;min-height:300px;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px -18px #000a;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-top:6px solid var(--red)}
+.face.back{transform:rotateY(180deg);border-top-color:var(--slate)}
+.face .t{font:600 clamp(26px,4vw,40px)/1.1 "Source Serif 4",serif;text-wrap:balance}
+.face .d{font-size:clamp(17px,2vw,20px);max-width:56ch}
+.face .x{color:var(--mute);font-size:15px;margin-top:12px;max-width:56ch}
+.face .k{position:absolute;top:12px;left:16px;font-size:13px;color:var(--mute)}
+.bar{height:6px;background:var(--line);margin:10px 0 0;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+/* quiz */
+.q{max-width:760px;margin:0 auto}
+.q .prompt{background:var(--card);border-top:6px solid var(--red);padding:22px;font-size:18px;margin-bottom:12px}
+.q .prompt b{font:600 26px/1.15 "Source Serif 4",serif;display:block}
+.opts{display:grid;gap:8px}
+.opt{text-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:14px 16px;font:16px Inter,sans-serif;min-height:48px;border-radius:6px;cursor:pointer}
+.opt.good{border-color:var(--ok);box-shadow:inset 4px 0 var(--ok)}
+.opt.bad{border-color:var(--red);box-shadow:inset 4px 0 var(--red)}
+.fb{min-height:28px;margin:10px 0;font-weight:500}
+input[type=text],input[type=search]{font:16px Inter,sans-serif;padding:12px 14px;min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+/* match */
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;max-width:980px;margin:0 auto}
+.mcol{display:grid;gap:8px;align-content:start}
+.tile{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;font:15px/1.35 Inter,sans-serif;text-align:start;border-radius:6px;min-height:52px;cursor:pointer}
+.tile.sel{border-color:var(--slate);box-shadow:inset 4px 0 var(--slate)}
+.tile.done{opacity:.35;cursor:default}
+.tile.wrong{border-color:var(--red)}
+.mcol .tile.term{font-weight:600}
+/* list */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin-top:12px}
+.item{background:var(--card);border:1px solid var(--line);padding:14px 16px;border-left:4px solid var(--slate)}
+.item.known{border-left-color:var(--ok)}
+.item b{font:600 19px/1.2 "Source Serif 4",serif;display:block;margin-bottom:4px}
+.item p{margin:0}.item small{color:var(--mute);display:block;margin-top:6px;font-size:14px}
+.item .topic{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:30px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){.mgrid{grid-template-columns:minmax(0,1fr)}.inner{min-height:340px}nav.modes button{padding:10px}}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+  <span class="tab">Final test prep</span>
+  <h1>CJA Business English wordbank</h1>
+  <p class="sub">Five ways to learn the same words. Pick a topic, then switch modes: read, flip, choose, write, match. Words you get right are marked as known in this browser.</p>
+  <nav class="modes" role="tablist" id="modes"></nav>
+  <div class="filters" id="topics"></div>
+</header>
+<main class="band" style="padding-top:0">
+  <div class="stage" id="stage"></div>
+</main>
+<footer class="band">All terms and definitions come from your WORDBANK CJA Ing Peda Eko 2026/2027 file.</footer>
+<script>
+{
+const T={ab:"Abbreviations",ac:"Acronyms & analyses",id:"Idioms",ng:"Negotiation",mk:"Marketing types",la:"Launch & market",pe:"Persuasion",st:"Starting a business"};
+const W=[
+["ab","USP","Unique selling point – the main feature that makes people buy the product"],
+["ab","IPO","Initial Public Offering – when a company first sells shares to the public"],
+["ab","CRWD","Crowdfunding – raising money from a large number of backers who each invest a small amount (e.g. Kickstarter)"],
+["ab","BOGOF","Buy one, get one free"],
+["ab","CPC","Cost per click"],
+["ab","PPV","Pay per view"],
+["ab","CTR","Click-through rate"],
+["ab","CRM","Software that lets companies track everything they do with existing and potential customers"],
+["ab","COD","Cash on delivery – you pay when the goods arrive"],
+["ab","PIA","Payment in advance – you pay before delivery"],
+["ab","SEM","Search engine marketing – paid ads on search engine results pages (SERPs)"],
+["ab","SEO","Search engine optimization – improving your place in free search results"],
+["ab","GDP","Gross domestic product"],
+["ab","GDPR","General Data Protection Regulation (ochrana osobných údajov)"],
+["ab","VAT","Value added tax"],
+["ab","AGDP","Augmented Gross Domestic Product"],
+["ab","WOM","Word-of-mouth (marketing)"],
+["ab","SaaS","Software as a service – you sell subscriptions to use your software"],
+["ab","QR code","Quick Response code – a matrix (2D) barcode read by QR readers"],
+["ab","KPI","Key Performance Indicator – a measurable value that shows how well a company reaches its goals"],
+["ac","LINK","Level (role & position), Interest (motivation), Needs, Knowledge – dealing with international partners"],
+["ac","SWOT","Strengths, Weaknesses, Opportunities, Threats – strategic planning"],
+["ac","PEST","Political, Economic, Sociocultural, Technological analysis"],
+["ac","IDEAL","Identify, Determine, Evaluate, Act, Learn – a problem-solving model"],
+["ac","SMART","Specific, Measurable, Achievable, Realistic, Timely – goals"],
+["ac","AIDA","Attract Attention, develop Interest, develop Desire, prompt Action"],
+["ac","Mission statement – 3 components","Key market (target audience), Contribution (product/service), Distinction (what makes it unique)"],
+["ac","Successful segmentation – 4 measures","Measurability, Accessibility, Sustainability, Actionability"],
+["ac","Ansoff's Growth Matrix","The Product/Market Expansion Grid – a tool to analyse and plan growth strategies"],
+["ac","Porter's Generic Strategies","Strategies relying on a broad target market and differentiated products"],
+["ng","ADR","Alternative Dispute Resolution – mediation, arbitration, negotiation to resolve conflicts outside court"],
+["ng","BATNA","Best Alternative to a Negotiated Agreement – the most favourable option if negotiations fail"],
+["ng","WATNA","Worst Alternative to a Negotiated Agreement – the least desirable result if negotiations fail"],
+["ng","ZOPA","Zone of Possible Agreement – the range acceptable to both parties"],
+["ng","MOU","Memorandum of Understanding – a cooperative agreement with general terms and goals"],
+["ng","give & take","Mutual concessions and compromises"],
+["ng","out of the question","A polite way to say something is impossible"],
+["ng","room for manoeuvre","A polite way to say something is possible"],
+["ng","reach an agreement","Achieve a settlement or compromise after debate or negotiation"],
+["ng","keep options open","Wait before making a final decision to allow a different choice"],
+["ng","know the limit","Know how much you are able to do"],
+["ng","jump to conclusions","Make a conclusion without knowing all the facts"],
+["ng","give up at the first reversal","Stop doing something because of the first problem"],
+["id","go the extra mile","Do more than is expected"],
+["id","up and running","Working, fully operating"],
+["id","learn the ropes","Learn how a job is done"],
+["id","get down to business","Start the serious work"],
+["id","operating on a shoestring","Running a business with very little money"],
+["id","never do things by halves","Always do things completely and properly"],
+["id","look at the big picture","Consider the whole situation, not only details"],
+["id","keep the future in mind","Plan with the future in view"],
+["id","corner the market","Control the whole supply of goods and their market price"],
+["id","on the market","Sell quickly and above the asking price"],
+["id","break the ice","Make people who have not met feel more relaxed"],
+["mk","ambush marketing","Hijacking another advertiser's campaign to promote your brand, often at sponsored events (coat-tail marketing)"],
+["mk","buzz marketing","Maximising word-of-mouth through conversations and social media discussions"],
+["mk","cause marketing","Marketing to increase profits and better society (corporate social responsibility)"],
+["mk","content marketing","Creating and sharing valuable free content (blogs, podcasts, video) to attract and convert customers"],
+["mk","digital marketing","Using internet and digital technologies to promote products and services"],
+["mk","direct marketing","Communicating directly with individual consumers, not through mass media. Rule: Media first, Offer second, Creative third"],
+["mk","diversity marketing","Inclusive marketing that connects with the different individuals in the market"],
+["mk","email marketing","Sending commercial messages by email to potential or current customers"],
+["mk","event marketing","Promoting a brand through promotional events with direct interaction (not event management)"],
+["mk","freebie marketing","Giveaways or low-price products that boost sales of a higher-value product (loss leader)"],
+["mk","differentiated marketing","Campaigns targeting specific segments, e.g. organic dog food for eco-friendly pet owners"],
+["mk","undifferentiated marketing","One campaign with one general message for the entire audience"],
+["mk","guerrilla marketing","Surprise and unconventional interactions, small budget, personal contact"],
+["mk","inbound marketing","Attracting customers with valuable content tailored to them"],
+["mk","outbound / interruption marketing","Interrupting the audience with ads they don't always want, e.g. a paid TV spot"],
+["mk","influencer marketing","Endorsements and product placement from people with social influence"],
+["mk","personalised marketing","One-to-one marketing: individual messages based on data analysis"],
+["mk","social video marketing","Increasing engagement through social activity around a video"],
+["mk","viral marketing","Using social networks so information spreads like a virus (memes, shares, likes)"],
+["mk","word-of-mouth marketing","Free advertising triggered by customer experiences that beat expectations"],
+["mk","undercover (stealth) marketing","Hidden marketing – the audience doesn't realise they are being marketed to"],
+["mk","brand consideration","A consumer's likelihood of buying a brand next"],
+["la","assumption","A thing accepted as true without proof"],
+["la","big player","A major, successful company compared with smaller ones in the same industry"],
+["la","competitive edge","A factor that gives an advantage over rivals"],
+["la","break down","1) stop working 2) separate into smaller parts to understand"],
+["la","budget allocation","The maximum funding assigned to each expenditure line"],
+["la","market leader","The best company in a market"],
+["la","market segmentation","Dividing buyers into groups with similar needs (geographic, demographic, behavioural, psychographic)"],
+["la","price ladder","Several product versions at different quality and price points"],
+["la","price penetration","A low initial price to quickly gain market share"],
+["la","print ad","Advertising using physically printed media"],
+["la","public relations","Creating and maintaining a good public image"],
+["la","launch","To introduce a new product with advertising and publicity"],
+["la","packaging","The wrapping or container for a product"],
+["la","label","A small piece of paper or metal on a product giving information"],
+["la","soft launch","A gradual introduction to a limited audience to test reception"],
+["la","minimal launch","A launch for minor product changes with low marketing spend"],
+["la","hard / full-scale launch","A high-impact, large-scale launch with extensive marketing"],
+["la","sneak peek","A preview or teaser before the official launch"],
+["la","online launch","Introducing a product mainly through digital channels"],
+["la","risk analysis","A process to identify and manage potential problems"],
+["la","registered ®","Officially recorded as a trademark"],
+["la","sponsor","A firm supporting an organisation in return for advertising space"],
+["la","sample","A small part showing what the whole is like"],
+["la","total product","The whole product including name, packaging, instructions, reliability, after-sales"],
+["la","ambiguous","Having more than one meaning"],
+["la","augmentation","Enlarging something or adding to it"],
+["la","analytical","Using logical reasoning and critical thinking"],
+["la","break the market","Enter a market with disruptive innovation to capture share quickly"],
+["la","crack the market","Gain a foothold by overcoming barriers such as competition"],
+["la","penetrate the market","Gain share by targeting competitors' customers or untapped segments"],
+["la","barcode","Printed parallel bars of varying width used to enter data into a computer"],
+["la","better off","Richer"],
+["la","buzzworthy","Likely to create interest and attention"],
+["la","conversion rate","The percentage of people who complete a desired action on a web page"],
+["la","churn rate","A metric of how many customers you retain or lose"],
+["la","engagement rate","Likes, shares and comments a piece of content receives"],
+["la","comply","Act according to rules, commands or wishes"],
+["la","compliance","Making sure a company follows all laws, regulations, standards and ethics"],
+["la","criterion","A standard (plural: criteria)"],
+["la","deal","A business agreement (have, sign, make a deal)"],
+["la","direct exporting","Selling directly to foreign markets without intermediaries"],
+["la","indirect exporting","Entering foreign markets through intermediaries"],
+["la","entry strategies","Approaches businesses use to enter new markets"],
+["la","end-user","A person who buys and uses a product, not resells it"],
+["la","expansion","Becoming bigger and more successful, e.g. more shops"],
+["la","enhanced","Increased in value, beauty or quality"],
+["la","franchising","Granting the right to use a brand name and business model for fees and royalties"],
+["la","licensing","Granting permission to use intellectual property (patents, trademarks) for royalties"],
+["la","foster","Promote, encourage, support"],
+["la","hinder","Be an obstacle"],
+["la","greenfield investment","Building operations in a new market from the ground up"],
+["la","growth hacking","Fast, cheap, unconventional tactics for scalable growth"],
+["la","incubator","A programme that nurtures start-ups and early-stage companies"],
+["la","implementation","Putting a plan into action"],
+["la","joint venture","A partnership of two or more businesses with common objectives"],
+["la","maintain","Keep in a particular state or position"],
+["la","marketable","Easy to sell"],
+["la","outlay","An amount of money spent on something"],
+["la","ongoing","Currently happening"],
+["la","overcome","Win a victory over (a problem, recession)"],
+["la","partnering","Collaborating with other businesses for mutual benefit"],
+["la","piggybacking","Using another company's distribution channels or infrastructure"],
+["la","promotional material","A message issued on behalf of a product, cause or idea"],
+["la","ploy","A tactic to trick or confuse someone to get what you want"],
+["la","premium brand","A brand with high prices for top-quality products (Ferrari)"],
+["la","economy brand","A low-cost brand"],
+["la","flagship","A company's leading, best product or store"],
+["la","niche market","A small, specialised part of a market"],
+["la","proposal","Something put forward for consideration; a suggestion or offer"],
+["la","target","A goal to reach, achieve or attain"],
+["pe","acquire","Buy or obtain; learn or develop a skill"],
+["pe","achieve an ambition","Successfully do something you wanted very much"],
+["pe","anchor","Make someone or something stay in one position"],
+["pe","assign","Allocate a job or duty"],
+["pe","assessment","A consideration and judgement of someone or something; evaluation"],
+["pe","bottom line","The most important factor in a decision"],
+["pe","blag","Use persuasion to obtain something"],
+["pe","exploit a gap in the market","Sell a product that people need but no one supplies yet"],
+["pe","exploitation","Selfishly taking advantage of people to profit"],
+["pe","icebreaker","A game, joke or story that makes strangers feel comfortable"],
+["pe","identity needs","The need to present ourselves and be seen in desired ways"],
+["pe","novelty value","The quality of being new, fresh and interesting"],
+["pe","persistent","Determined to continue despite difficulties"],
+["pe","pushy","Too aggressive and forceful"],
+["pe","trustworthy","Able to be relied on as honest"],
+["st","accelerator","A hub giving start-ups mentorship, workspace and sometimes seed capital"],
+["st","business plan","A document setting out objectives and strategies: marketing, financial, operational"],
+["st","bootstrapping","Starting with personal savings and first sales (the 'Three Fs')"],
+["st","burn rate","How fast you go through your cash"],
+["st","pitch deck","A 10-slide presentation covering all aspects of your business"],
+["st","executive summary","A written overview of the main points of a longer report or plan"],
+["st","First Mover Advantage","Being first to market – a pro, but you may have to educate the market"],
+["st","market penetration","How much of your potential market you capture, and how quickly"],
+["st","pivot","Change direction as a company, e.g. a new segment or new use of technology"],
+["st","elevator pitch","A short persuasive speech to sell an idea to investors or a bank"],
+["st","loss leader pricing","Selling at a loss to bring in customers for repeat business"],
+["st","scalability","Ability to grow very large and move into different markets"],
+["st","iterating","Try, refine, try again in small steps until successful"],
+["st","Lean Start-up","Proving the business concept as quickly and cheaply as possible"]
+].map((r,i)=>({i,tp:r[0],t:r[1],d:r[2]}));
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let known={};try{known=JSON.parse(localStorage.getItem("cja-known")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("cja-known",JSON.stringify(known))}catch(e){}};
+const MODES=[["list","Word list"],["cards","Flashcards"],["quiz","Multiple choice"],["write","Write it"],["match","Match"]];
+let mode="cards",topic="all";
+const pool=()=>W.filter(w=>topic==="all"||w.tp===topic);
+
+function nav(){
+  $("#modes").innerHTML=MODES.map(([k,l])=>`<button role="tab" data-m="${k}" aria-selected="${k===mode}">${l}</button>`).join("");
+  const tps=[["all","All topics"],...Object.entries(T)];
+  $("#topics").innerHTML=tps.map(([k,l])=>`<button class="chip" data-t="${k}" aria-pressed="${k===topic}">${l} <span class="stat">${k==="all"?W.length:W.filter(w=>w.tp===k).length}</span></button>`).join("");
+}
+$("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;mode=b.dataset.m;nav();render()});
+$("#topics").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;topic=b.dataset.t;nav();render()});
+
+function progress(p){const k=p.filter(w=>known[w.i]).length;return `<div class="stat">${k} of ${p.length} known</div><div class="bar"><i style="width:${p.length?k/p.length*100:0}%"></i></div>`}
+
+/* list */
+function list(){
+  const s=$("#stage");
+  s.innerHTML=`<div class="row"><input type="search" id="q" placeholder="Search a word or meaning" aria-label="Search"></div><div style="margin-top:10px">${progress(pool())}</div><div class="list" id="lst"></div>`;
+  const draw=()=>{const q=$("#q").value.toLowerCase();const r=pool().filter(w=>(w.t+" "+w.d).toLowerCase().includes(q));
+    $("#lst").innerHTML=r.length?r.map(w=>`<div class="item ${known[w.i]?"known":""}"><span class="topic">${T[w.tp]}</span><b>${esc(w.t)}</b><p>${esc(w.d)}</p></div>`).join(""):`<div class="empty">No words match.</div>`};
+  $("#q").addEventListener("input",draw);draw();
+}
+
+/* flashcards */
+let deck=[],pos=0,rev=false,onlyNew=false;
+function cards(fresh){
+  if(fresh!==false){deck=shuf(pool().filter(w=>!onlyNew||!known[w.i]));pos=0}
+  const s=$("#stage"),p=pool();
+  if(!deck.length){s.innerHTML=`<div class="empty">You know every word in this topic. <button class="btn" id="rs">Study all again</button></div>`;$("#rs").onclick=()=>{onlyNew=false;cards()};return}
+  const w=deck[pos];
+  const front=rev?`<div class="d">${esc(w.d)}</div>`:`<div class="t">${esc(w.t)}</div>`;
+  const back=rev?`<div class="t">${esc(w.t)}</div>`:`<div class="d">${esc(w.d)}</div>`;
+  s.innerHTML=`<div class="flip" id="fc" tabindex="0" aria-label="Flashcard, press to flip"><div class="inner">
+    <div class="face"><span class="k">${T[w.tp]} · ${pos+1}/${deck.length}</span>${front}<div class="x">Tap or press Space to flip</div></div>
+    <div class="face back"><span class="k">${T[w.tp]}</span>${back}</div></div></div>
+    <div class="row" style="justify-content:center"><button class="btn alt" id="pv">← Back</button><button class="btn red" id="ag">Again</button><button class="btn" id="kn">I know it ✓</button><button class="btn alt" id="nx">Skip →</button></div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="chip" id="dir" aria-pressed="${rev}">Show meaning first</button><button class="chip" id="nw" aria-pressed="${onlyNew}">Only words I don't know</button><button class="chip" id="sh">Shuffle</button></div>
+    <div style="max-width:760px;margin:14px auto 0">${progress(p)}</div>`;
+  const fc=$("#fc"),flip=()=>fc.classList.toggle("on");
+  fc.onclick=flip;
+  const go=d=>{pos=(pos+d+deck.length)%deck.length;cards(false)};
+  $("#pv").onclick=()=>go(-1);$("#nx").onclick=()=>go(1);
+  $("#kn").onclick=()=>{known[w.i]=1;save();go(1)};
+  $("#ag").onclick=()=>{delete known[w.i];save();deck.splice(Math.min(pos+4,deck.length),0,w);go(1)};
+  $("#dir").onclick=()=>{rev=!rev;cards(false)};
+  $("#nw").onclick=()=>{onlyNew=!onlyNew;cards()};
+  $("#sh").onclick=()=>cards();
+}
+document.addEventListener("keydown",e=>{
+  if(mode!=="cards"||e.target.tagName==="INPUT")return;
+  if(e.key===" "){e.preventDefault();$("#fc")?.classList.toggle("on")}
+  if(e.key==="ArrowRight")$("#nx")?.click();if(e.key==="ArrowLeft")$("#pv")?.click();
+});
+
+/* multiple choice */
+let qs={n:0,ok:0,list:[],dir:"t2d"};
+function quiz(fresh){
+  if(fresh!==false){qs={n:0,ok:0,list:shuf(pool()).slice(0,20),dir:qs.dir}}
+  const s=$("#stage");
+  if(qs.n>=qs.list.length){s.innerHTML=`<div class="q"><div class="prompt"><b>${qs.ok} / ${qs.list.length}</b>${qs.ok/qs.list.length>=.8?"Great score – you're ready for this topic.":"Keep going – try the flashcards for the ones you missed."}</div><button class="btn" id="re">New round</button></div>`;$("#re").onclick=()=>quiz();return}
+  const w=qs.list[qs.n],src=pool().length>=4?pool():W;
+  const opts=shuf([w,...shuf(src.filter(x=>x.i!==w.i)).slice(0,3)]);
+  const t2d=qs.dir==="t2d";
+  s.innerHTML=`<div class="q"><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="stat">Question ${qs.n+1} of ${qs.list.length} · score ${qs.ok}</span><button class="chip" id="dr" aria-pressed="${!t2d}">Meaning → word</button></div>
+  <div class="prompt">${t2d?`What does this mean?<b>${esc(w.t)}</b>`:`Which word fits?<b style="font:500 19px/1.4 Inter,sans-serif">${esc(w.d)}</b>`}</div>
+  <div class="opts">${opts.map(o=>`<button class="opt" data-i="${o.i}">${esc(t2d?o.d:o.t)}</button>`).join("")}</div>
+  <div class="fb" id="fb" aria-live="polite"></div><button class="btn" id="nq" hidden>Next →</button></div>`;
+  $("#dr").onclick=()=>{qs.dir=t2d?"d2t":"t2d";quiz()};
+  s.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    if($("#nq").hidden===false)return;
+    const right=+b.dataset.i===w.i;
+    s.querySelectorAll(".opt").forEach(x=>{if(+x.dataset.i===w.i)x.classList.add("good")});
+    if(right){qs.ok++;known[w.i]=1;$("#fb").textContent="Correct!"}else{b.classList.add("bad");delete known[w.i];$("#fb").textContent=`Not quite – it's "${w.t}".`}
+    save();$("#nq").hidden=false;$("#nq").focus();
+  });
+  $("#nq").onclick=()=>{qs.n++;quiz(false)};
+}
+
+/* write it */
+let wr={list:[],n:0,ok:0,hint:0};
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+function write(fresh){
+  if(fresh!==false)wr={list:shuf(pool()).slice(0,15),n:0,ok:0,hint:0};
+  const s=$("#stage");
+  if(wr.n>=wr.list.length){s.innerHTML=`<div class="q"><div class="prompt"><b>${wr.ok} / ${wr.list.length}</b>Written answers are the hardest – this is what Socrative short-answer questions feel like.</div><button class="btn" id="re">New round</button></div>`;$("#re").onclick=()=>write();return}
+  const w=wr.list[wr.n],h=w.t.slice(0,wr.hint)+w.t.slice(wr.hint).replace(/[A-Za-z]/g,"_");
+  s.innerHTML=`<div class="q"><span class="stat">Word ${wr.n+1} of ${wr.list.length} · score ${wr.ok}</span>
+  <div class="prompt" style="margin-top:10px">Write the word or abbreviation:<b style="font:500 19px/1.4 Inter,sans-serif">${esc(w.d)}</b><div class="stat" style="margin-top:8px;letter-spacing:.12em">${esc(h)}</div></div>
+  <form id="wf" class="row"><input type="text" id="wa" autocomplete="off" autocapitalize="off" aria-label="Your answer" style="flex:1 1 240px"><button class="btn">Check</button><button type="button" class="btn alt" id="hn">Hint</button><button type="button" class="btn alt" id="sk">Show answer</button></form>
+  <div class="fb" id="fb" aria-live="polite"></div><button class="btn" id="nq" hidden>Next →</button></div>`;
+  $("#wa").focus();
+  const done=(ok,msg)=>{$("#fb").innerHTML=msg;$("#nq").hidden=false;$("#nq").focus();if(ok){wr.ok++;known[w.i]=1}else delete known[w.i];save()};
+  $("#wf").onsubmit=e=>{e.preventDefault();if(!$("#nq").hidden)return;const a=norm($("#wa").value),c=norm(w.t);
+    if(!a)return;if(a===c||(c.length>6&&c.includes(a)&&a.length>=c.length*.7))done(true,"Correct! <b>"+esc(w.t)+"</b>");else done(false,`Not quite – the answer is <b>${esc(w.t)}</b>.`)};
+  $("#hn").onclick=()=>{wr.hint=Math.min(wr.hint+1,w.t.length);write(false)};
+  $("#sk").onclick=()=>{if($("#nq").hidden)done(false,`The answer is <b>${esc(w.t)}</b>.`)};
+  $("#nq").onclick=()=>{wr.n++;wr.hint=0;write(false)};
+}
+
+/* match */
+function match(){
+  const set=shuf(pool()).slice(0,6),s=$("#stage");let sel=null,left=set.length,miss=0;
+  s.innerHTML=`<div class="row" style="justify-content:space-between;max-width:980px;margin:0 auto 12px"><span class="stat" id="ms">Pick a word, then its meaning. ${left} pairs left.</span><button class="btn alt" id="nm">New set</button></div>
+  <div class="mgrid"><div class="mcol">${shuf(set).map(w=>`<button class="tile term" data-k="t" data-i="${w.i}">${esc(w.t)}</button>`).join("")}</div>
+  <div class="mcol">${shuf(set).map(w=>`<button class="tile" data-k="d" data-i="${w.i}">${esc(w.d)}</button>`).join("")}</div></div>`;
+  $("#nm").onclick=match;
+  s.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{
+    if(b.classList.contains("done"))return;
+    s.querySelectorAll(".wrong").forEach(x=>x.classList.remove("wrong"));
+    if(!sel||sel.dataset.k===b.dataset.k){s.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));sel=b;b.classList.add("sel");return}
+    if(sel.dataset.i===b.dataset.i){[sel,b].forEach(x=>{x.classList.remove("sel");x.classList.add("done")});known[b.dataset.i]=1;save();left--}
+    else{miss++;b.classList.add("wrong");sel.classList.add("wrong");sel.classList.remove("sel")}
+    sel=null;$("#ms").textContent=left?`${left} pairs left · ${miss} mistakes`:`All matched with ${miss} mistakes. Press "New set" for more.`;
+  });
+}
+
+function render(){({list,cards,quiz,write,match})[mode]()}
+nav();render();
+}
+</script>
+</body>
+</html>
